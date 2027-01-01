@@ -1,0 +1,84 @@
+{
+  "name": "aris-windows",
+  "version": "0.1.0",
+  "description": "ARIS Windows voice companion",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "electron .",
+    "server": "node server/aris-index.ts",
+    "app": "electron .",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "package": "npm run package:windows",
+    "package:windows": "npm run native:windows && electron-builder --win nsis --x64",
+    "native:windows": "node scripts/build-windows-helper.mjs"
+  },
+  "dependencies": {
+    "three": "^0.186.1",
+    "vite": "^8.3.5"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "@types/three": "^0.186.0",
+    "electron": "^45.1.0",
+    "electron-builder": "^26.18.0",
+    "typescript": "^7.0.2"
+  },
+  "main": "electron/main.mjs",
+  "productName": "ARIS",
+  "build": {
+    "appId": "dev.aris.desktop",
+    "productName": "ARIS",
+    "asar": false,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/main.mjs",
+      "electron/preload.cjs",
+      "electron/settings-preload.cjs",
+      "electron/settings.html",
+      "electron/settings.js",
+      "server/aris-*.ts",
+      "native/ArisHands.exe",
+      "web/**/*",
+      "assets/**/*",
+      "config.json",
+      "index.html",
+      "package.json",
+      "LICENSE",
+      "WINDOWS-PORT.md",
+      "native/whisper/bin/**/*",
+      "native/whisper/ggml-tiny.en.bin",
+      "native/whisper/LICENSE-whisper.cpp.txt",
+      "native/whisper-server/bin/**/*",
+      "native/whisper-server/LICENSE-whisper.cpp.txt"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon/aris.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "ARIS",
+      "include": "scripts/installer.nsh",
+      "packElevateHelper": false,
+      "differentialPackage": false,
+      "useZip": true
+    },
+    "electronDist": "node_modules/electron/dist",
+    "extraResources": [
+      {
+        "from": "node_modules/three/examples/jsm",
+        "to": "app/node_modules/three/examples/jsm",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "compression": "store"
+  }
+}

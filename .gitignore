@@ -1,0 +1,11 @@
+node_modules/
+dist/
+release/
+native/ArisHands.exe
+ARIS-data/
+data/
+runtime/
+*.log
+.env
+.env.*
+!.env.example

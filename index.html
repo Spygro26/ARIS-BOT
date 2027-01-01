@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ARIS</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; font-size: 12px; }
+    #rig { position: fixed; top: 8px; left: 8px; max-height: calc(100% - 16px); overflow: auto; margin: 0;
+           padding: 8px; background: rgba(0,0,0,.7); color: #cfe; border-radius: 6px; white-space: pre; }
+    /* The island: ARIS lives in a Dynamic Island-style capsule at the top of the screen, hugging the notch.
+       Apple's dark palette: pure black body, white label text, secondary label at 60%, system tints. */
+    :root { --bar: 32px; --notch: 0px; --w: 120px; --h: 32px; --spring: cubic-bezier(.32,.72,0,1);
+            --label2: rgba(235,235,245,.6); --fill: rgba(118,118,128,.24); --tint: #0a84ff;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+    #island { position: fixed; top: 0; left: 50%; transform: translateX(-50%); width: var(--w); height: var(--h);
+              background: #000; color: #fff; overflow: hidden; border-radius: 0 0 calc(var(--bar) / 2 + 4px) calc(var(--bar) / 2 + 4px);
+              transition: width .5s var(--spring), height .5s var(--spring), border-radius .5s var(--spring), box-shadow .4s; }
+    #island.floating { top: 6px; border-radius: calc(var(--bar) / 2); }
+    #island.tall { border-radius: 0 0 28px 28px; box-shadow: 0 0 0 1px rgba(255,255,255,.09); }   /* a hairline, not a blur: blurred black turns into a grey wash in a transparent window */
+    #island.floating.tall { border-radius: 28px; }
+    #island[data-state=working] { --tint: #64d2ff; } #island[data-state=listening] { --tint: #ff9f0a; }
+    #island[data-state=done] { --tint: #30d158; } #island[data-state=needs_attention] { --tint: #ffd60a; }
+    #island[data-state=failed] { --tint: #ff453a; }
+    #island[data-state=sleep], #island[data-state=idle] { --tint: #8e8e93; }
+    #island.attn { box-shadow: 0 0 0 1.5px rgba(255,214,10,.55); }
+    /* Him: his head, rendered live, in a circle that grows from the left ear into the expanded card. */
+    #island .face { position: absolute; left: 7px; top: 4px; width: calc(var(--bar) - 8px); height: calc(var(--bar) - 8px);
+              border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 35%, #3a3a3c, #1c1c1e 70%);
+              transition: all .5s var(--spring); }
+    #island.tall .face { left: 16px; top: calc(var(--bar) + 6px); width: 58px; height: 58px; }
+    #island .face canvas { width: 100%; height: 100%; display: none; }
+    #island .face .orb-logo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+              animation: orb-float 3.2s ease-in-out infinite; filter: drop-shadow(0 1px 5px rgba(56,148,255,.22)); }
+    #island.live .face .orb-logo, #island[data-state=listening] .face .orb-logo { animation-duration: 1.55s; }
+    @keyframes orb-float { 0%,100% { transform: translateY(1px) scale(.985); } 50% { transform: translateY(-1px) scale(1.025); } }
+    body.lab #island .face canvas { display: block; }
+    body.lab #island .face .orb-logo { display: none; }
+    body.inspect #island .face canvas:not(.notch-view) { position: fixed; left: 0; top: 0; width: 100%; height: 100%; }
+    /* Bar: left ear | the notch | right ear. Content never sits under the notch, where the camera is. */
+    #island .bar { position: absolute; top: 0; left: 0; right: 0; height: var(--bar); display: flex; }
+    #island .ear { flex: 1; min-width: 0; display: flex; align-items: center; }
+    #island .ear.left { flex: none; width: var(--left, var(--bar)); transition: width .5s var(--spring); }
+    #island .right { padding: 0 12px 0 6px; }
+    #island .notch { flex: none; width: var(--notch); }
+    /* Hands-free listening: the orange dot macOS uses for a live mic; it pulses with your voice. Click to stop. */
+    #island .micdot { flex: none; margin-left: auto; margin-right: 12px; width: 9px; height: 9px; padding: 0; border: 0; border-radius: 50%;
+      background: #ff9f0a; cursor: pointer; transform: scale(calc(1 + var(--level, 0) * .6)); transition: transform .08s;
+      box-shadow: 0 0 0 calc(2px + var(--level, 0) * 6px) rgba(255,159,10,.25); }
+    #island .live { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12.5px; font-weight: 600;
+              letter-spacing: -.01em; opacity: 0; transition: opacity .25s; }
+    #island.live .live { opacity: 1; transition-delay: .15s; }
+    #island .live .tx { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #island .live .tx > span { display: inline-block; }
+    /* Too long for the ear: scroll to the end, pause, scroll back (bubble.ts scrollIfLong sets --shift). */
+    #island .live .tx.scroll { text-overflow: clip; mask-image: linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 8px), transparent); }
+    #island .live .tx.scroll > span { animation: marquee var(--scroll-s, 6s) ease-in-out 1s infinite alternate; }
+    @keyframes marquee { 0%, 15% { transform: translateX(0); } 85%, 100% { transform: translateX(var(--shift)); } }
+    #island .live .meta { flex: none; margin-left: 2px; font-size: 11px; font-weight: 500; color: var(--label2); }
+    /* Setup: one row per permission; a green tick replaces the orange ring as you allow it. */
+    #msg .checks { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    #msg .checks:empty { display: none; }
+    #msg .checks div { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: rgba(255,255,255,.85); }
+    #msg .checks div::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #ff9f0a; }
+    #msg .checks div.ok::before { border-color: #30d158; background: #30d158; box-shadow: inset 0 0 0 2px #000; }
+    .badge { flex: none; display: grid; place-items: center; width: 16px; height: 16px; }
+    .badge svg { width: 16px; height: 16px; fill: none; stroke: var(--tint); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    /* One dot per Claude Code session (presence.ts), at the end of the right ear while he's idle. */
+    @keyframes breathe { 50% { opacity: .55; } }
+    @keyframes waiting { 50% { transform: scale(1.4); box-shadow: 0 0 0 3px rgba(255,214,10,.5); } }
+    /* Expanded card, under the bar: a wider fixed width so replies stay readable inside the island. */
+    #island .panel { position: absolute; top: var(--bar); left: 50%; transform: translateX(-50%); width: 420px; box-sizing: border-box;
+              min-height: 78px; padding: 6px 18px 16px 90px; opacity: 0; pointer-events: none; transition: opacity .2s; }
+    #island.tall .panel { opacity: 1; pointer-events: auto; transition: opacity .3s .12s; }
+    .title { font-size: 12px; font-weight: 600; color: var(--label2); margin-bottom: 2px; }
+    .text { font-size: 15px; font-weight: 600; line-height: 1.3; letter-spacing: -.015em;
+            display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .actions { display: flex; gap: 8px; margin-top: 12px; }
+    .actions:empty { display: none; }
+    .actions button { flex: 1; height: 34px; border: 0; border-radius: 17px; cursor: pointer; font: 600 14px/1 inherit; font-family: inherit;
+              color: #fff; background: var(--fill); }
+    .actions button.primary { background: #0a84ff; }
+    .actions button:only-child { flex: none; margin-left: auto; height: 28px; padding: 0 14px; font-size: 13px; }   /* one button: a pill, not a bar */
+    .actions kbd { margin-left: 6px; padding: 1px 5px; border-radius: 5px; background: rgba(255,255,255,.18); font: 600 11px/1 inherit; font-family: inherit; }
+    /* Asking: a thin bar runs out over the 2 minutes before no answer counts as Cancel. */
+    #msg .timer { display: none; height: 2px; margin-top: 12px; border-radius: 1px; background: var(--fill); overflow: hidden; }
+    #msg.asking .timer { display: block; }
+    /* You allow what you can read: a question is never cut, a very long one scrolls. */
+    #msg.asking .text { display: block; max-height: 300px; overflow-y: auto; overflow-wrap: anywhere; }
+    #msg.more .text { mask-image: linear-gradient(#000 calc(100% - 36px), transparent); }   /* there is more below */
+    #msg .timer i { display: block; height: 100%; background: #ff9f0a; animation: runout 120s linear forwards; }
+    @keyframes runout { from { width: 100%; } to { width: 0; } }
+    /* Working: what his hands are doing now, with Stop (same as Esc twice) and a shimmer, since step counts aren't known ahead. */
+    #work .row { display: flex; align-items: center; gap: 10px; }
+    #work .text { font-weight: 600; }
+    #work .title { margin: 2px 0 0; font-size: 11px; font-weight: 400; }   /* design: what he's doing, then step · task */
+    #island.working .face { box-shadow: 0 0 0 2px #0a84ff; border-radius: 50%; }
+    /* Idle, pointer on the island: how to talk to him, just under it (session tiles move down to make room). */
+    /* Same black card and hairline ring as the tiles; slides down out of the island. */
+    #hint { position: fixed; top: calc(var(--below, var(--bar)) + 8px); left: 50%; transform: translate(-50%, -6px); display: flex; align-items: center;
+            gap: 10px; padding: 6px 12px; border-radius: 12px; background: #000; box-shadow: 0 0 0 1px rgba(255,255,255,.09);
+            color: var(--label2); font-size: 12px; white-space: nowrap; pointer-events: none; opacity: 0;
+            transition: opacity .2s, transform .35s var(--spring); }
+    #hint span { display: flex; align-items: center; gap: 3px; }
+    #hint svg { width: 13px; height: 13px; margin-right: 3px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    #hint .sep { width: 1px; height: 12px; background: rgba(255,255,255,.14); }
+    #hint kbd { min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px; border-radius: 5px; background: #2c2c2e;
+                box-shadow: inset 0 -1px 0 rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.08); color: #fff;
+                font: 600 11px/18px -apple-system, system-ui, sans-serif; text-align: center; }
+    #hint kbd:last-of-type { margin-right: 3px; }
+    #hint .stop { display: none; color: #ff9f0a; }
+    #hint .stop i { width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: currentColor; animation: rec 1.4s ease-in-out infinite; }
+    @keyframes rec { 50% { opacity: .35; } }
+    body.hands-free #hint .talk { display: none; } body.hands-free #hint .stop { display: flex; }
+    body.hint-on #hint { opacity: 1; transform: translate(-50%, 0); }
+    body.hint-on #tiles { top: calc(var(--below, var(--bar)) + 48px); }
+    #work .text { flex: 1; min-width: 0; -webkit-line-clamp: 2; }
+    #work .stop { flex: none; height: 30px; padding: 0 14px; border: 0; border-radius: 15px; cursor: pointer; font: 600 13px/1 inherit;
+              font-family: inherit; color: #fff; background: var(--fill); }
+    #work .stop:active { filter: brightness(.85); }
+    #work .busy { height: 3px; margin-top: 12px; border-radius: 2px; background: var(--fill); overflow: hidden; }
+    #work .busy i { display: block; width: 30%; height: 100%; border-radius: 2px; background: #0a84ff; animation: busy 1.4s ease-in-out infinite; }
+    @keyframes busy { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+    .actions button:active { filter: brightness(.85); }
+    #msg + #chat:not([hidden]), #msg:not([hidden]) + #chat { margin-top: 12px; }
+    /* Hover: Claude Code sessions as their own black squares under the island, the one that needs you first. */
+    #tiles { position: fixed; top: calc(var(--below, var(--bar)) + 10px); transition: top .45s var(--spring); left: 50%; transform: translateX(-50%); width: 440px;
+             display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    #tiles.floating { top: calc(var(--bar) + 16px); }
+    #tiles[hidden] { display: none; }   /* display: flex above would override the hidden attribute */
+    #tiles .tile { width: 104px; box-sizing: border-box; padding: 10px 12px 11px; border: 0; border-radius: 18px; cursor: pointer;
+              display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; align-self: flex-start; text-align: left; font-family: inherit;
+              color: #fff; background: #000; box-shadow: 0 0 0 1px rgba(255,255,255,.09);
+              animation: pop .42s var(--spring) backwards; animation-delay: calc(var(--i) * 40ms); position: relative; }
+    /* Dismiss: a round button on the tile's top-left corner, half outside it, like a macOS notification's. */
+    #tiles .tile .x { position: absolute; top: -6px; left: -6px; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center;
+              justify-content: center; background: #2c2c2e; box-shadow: 0 0 0 1px rgba(255,255,255,.12), 0 1px 4px rgba(0,0,0,.5);
+              opacity: 0; transform: scale(.6); transition: opacity .15s, transform .2s var(--spring); }
+    #tiles .tile:hover .x { opacity: 1; transform: scale(1); }
+    #tiles .tile .x:hover { background: #48484a; }
+    #tiles .tile .x svg, #tiles .tile.tile .x svg { width: 10px; height: 10px; stroke: var(--label2); stroke-width: 1.8; }
+    #tiles .tile .x:hover svg { stroke: #fff; }
+    @keyframes pop { from { opacity: 0; transform: translateY(-10px) scale(.92); } }
+    /* Hiding: the pop played backwards, same timing and stagger. !important beats the inline animation: none. */
+    #tiles.leaving .tile { animation: pop .42s var(--spring) calc(var(--i) * 40ms) reverse both !important; pointer-events: none; }
+    #tiles .tile:hover { background: #1c1c1e; }
+    #tiles .tile .head { display: flex; align-items: center; gap: 5px; min-width: 0; }
+    #tiles .tile .head b, #tiles .tile .head em { flex: 1; min-width: 0; }
+    #tiles .tile i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+    #tiles .tile b { font-size: 13px; font-weight: 600; line-height: 1.2; overflow-wrap: break-word;
+              display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    #tiles .tile em { font-style: normal; font-size: 10.5px; color: var(--label2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #tiles .tile small { font-size: 11px; color: var(--label2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #tiles .tile svg { width: 13px; height: 13px; flex: none; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    #tiles .tile.waiting, #tiles .tile.approval { box-shadow: inset 0 0 0 2px #ff9f0a; }
+    #tiles .tile.waiting small, #tiles .tile.approval small { color: #ff9f0a; }
+    #tiles .tile.waiting svg, #tiles .tile.approval svg { stroke: #ff9f0a; }
+    #tiles .tile.fail { box-shadow: inset 0 0 0 2px #ff453a; }
+    #tiles .tile.fail small { color: #ff453a; } #tiles .tile.fail svg { stroke: #ff453a; }
+    #tiles .tile.pr small { color: #30d158; } #tiles .tile.pr svg { stroke: #30d158; }
+    #tiles .tile.done small { color: #30d158; }
+    #tiles .tile.build { box-shadow: inset 0 0 0 2px #ff453a; }
+    #tiles .tile.build small { color: #ff453a; } #tiles .tile.build svg { stroke: #ff453a; }
+    #tiles .tile.meeting small { color: #64d2ff; } #tiles .tile.meeting svg { stroke: #64d2ff; }
+    #tiles .tile.update small { color: #30d158; } #tiles .tile.update svg { stroke: #30d158; }
+    #tiles .tile.news small { color: #ffd60a; } #tiles .tile.news svg { stroke: #ffd60a; }
+    #tiles .tile.task svg { stroke: #0a84ff; }
+    #tiles .tile.focus svg { stroke: #bf5af2; }
+    #tiles .tile.music svg { stroke: #ff375f; fill: #ff375f; } #tiles .tile.music small { color: #ff375f; }
+    #tiles .tile.music.paused svg { stroke: #8e8e93; fill: none; } #tiles .tile.music.paused small { color: #8e8e93; }
+    #chat .heard { color: var(--label2); font-size: 12px; margin-bottom: 5px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 64px; overflow-y: auto; }
+    #chat .steps { display: grid; gap: 5px; margin: 3px 0 9px; max-height: 136px; overflow-y: auto; color: var(--label2); font-size: 11px; line-height: 1.35; }
+    #chat .steps[hidden] { display: none; }
+    #chat .step { display: flex; gap: 7px; align-items: flex-start; overflow-wrap: anywhere; }
+    #chat .step-mark { width: 12px; flex: none; text-align: center; color: #8e8e93; }
+    #chat .step.working .step-mark { color: #64d2ff; }
+    #chat .step.done .step-mark { color: #30d158; }
+    #chat .step.failed .step-mark { color: #ff453a; }
+    #chat .reply { font-size: 14px; line-height: 1.45; max-height: 240px; overflow-y: auto; white-space: pre-wrap; margin-bottom: 10px; overflow-wrap: anywhere; }
+    /* macOS-style overlay scroll bar: thin, no track, only while the pointer is over the reply. */
+    #chat .reply::-webkit-scrollbar { width: 6px; background: transparent; }
+    #chat .reply::-webkit-scrollbar-track, #chat .reply::-webkit-scrollbar-corner { background: transparent; }
+    #chat .reply::-webkit-scrollbar-thumb { border-radius: 3px; background: transparent; }
+    #chat .reply:hover::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.28); }
+    #chat .heard:empty, #chat .reply:empty { display: none; }
+    #chat { position: relative; }
+    #chat .row { display: none; gap: 8px; }
+    #chat.typing .row { display: flex; }   /* voice first: the text box shows only for tray › Type to me */
+    #chat .heard, #chat .reply { padding-right: 28px; }
+    #chat .tuck { position: absolute; top: -4px; right: -4px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.1); cursor: pointer; display: grid; place-items: center; }
+    #chat .tuck:hover { background: rgba(255, 255, 255, 0.2); }
+    #chat .tuck svg { width: 14px; height: 14px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    #chat .stop-chat { position: absolute; top: 0; right: 28px; height: 24px; padding: 0 10px; border: 1px solid rgba(255,255,255,.14); border-radius: 12px;
+      color: #fff; background: rgba(255,69,58,.16); font: 600 11px/1 inherit; font-family: inherit; cursor: pointer; }
+    #work:not([hidden]) ~ #chat .stop-chat { display: none; }
+    #chat .stop-chat:hover { background: rgba(255,69,58,.3); }
+    #chat input { box-sizing: border-box; flex: 1; min-width: 0; height: 32px; padding: 0 12px; border: 0; border-radius: 16px; outline: none;
+              font: 14px inherit; font-family: inherit; color: #fff; background: var(--fill); }
+    #chat input::placeholder { color: var(--label2); }
+    #chat .mic { flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+              display: grid; place-items: center; background: var(--fill); }
+    #chat .mic svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+    /* Listening: red, with a ring that grows with your voice (--level, 0..1, set per 64 ms frame). */
+    #chat.rec .mic { background: #ff453a; box-shadow: 0 0 0 calc(2px + var(--level, 0) * 8px) rgba(255,69,58,.3); transition: box-shadow .08s; }
+    #debug { position: fixed; left: 6px; right: 6px; bottom: 6px; margin: 0; padding: 6px; max-height: 50%; overflow: hidden;
+             background: rgba(0,0,0,.75); color: #cfe; border-radius: 6px; font-size: 10px; white-space: pre; pointer-events: none; }
+    @media (prefers-reduced-motion: reduce) { #island, #island .face { transition-duration: .01s; } #chat.rec .mic { transition: none; } #work .busy i { animation: none; width: 100%; opacity: .5; } #tiles .tile { animation: none; } #island .live .tx.scroll > span { animation: none; } #tiles.leaving .tile { animation-duration: .01s !important; } }
+  </style>
+</head>
+<body>
+  <div id="tiles" hidden></div>
+  <div id="island" class="idle">
+    <div class="face"><canvas></canvas><img class="orb-logo" src="/assets/icon/aris-orb.png" alt="ARIS" /></div>
+    <div class="bar">
+      <div class="ear left"></div><div class="notch"></div>
+      <div class="ear right"><div class="live"></div><button class="micdot" title="Listening hands-free · click or ⇧⌘Space to stop" hidden></button></div>
+    </div>
+    <div class="panel">
+      <div id="msg" hidden><div class="title"></div><div class="text"></div><div class="checks"></div><div class="actions"></div><div class="timer"><i></i></div></div>
+      <div id="work" hidden><div class="row"><div class="text"></div><button class="stop">Stop</button></div><div class="title"></div><div class="busy"><i></i></div></div>
+      <div id="chat" hidden>
+        <button class="stop-chat" title="Stop listening or cancel the current reply">Stop</button>
+        <button class="tuck" title="Back to the notch" aria-label="Back to the notch"><svg viewBox="0 0 24 24"><path d="M7 14l5-5 5 5" /></svg></button>
+        <div class="heard"></div><div class="steps" hidden></div><div class="reply"></div>
+        <div class="row">
+          <input placeholder="Talk to me…" maxlength="4000" />
+          <button class="mic" title="Talk (⇧⌘Space)" aria-label="Talk"><svg viewBox="0 0 24 24"><path d="M12 4.5a2.5 2.5 0 0 0-2.5 2.5v5a2.5 2.5 0 0 0 5 0V7A2.5 2.5 0 0 0 12 4.5zM6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v2.5" /></svg></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="hint">
+    <span><svg viewBox="0 0 16 16"><path d="M8 2a2 2 0 0 1 2 2v4a2 2 0 0 1-4 0V4a2 2 0 0 1 2-2zM4.5 7.5a3.5 3.5 0 0 0 7 0M8 11v3"/></svg>Click to talk</span>
+    <span class="sep"></span>
+<span class="talk"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Space</kbd> hands-free</span>
+<span class="stop"><i></i>Listening · <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Space</kbd> to stop</span>
+  </div>
+  <pre id="rig" hidden></pre>
+  <pre id="debug" hidden>debug: waiting for the first second…</pre>
+  <script type="module" src="/web/main.ts"></script>
+</body>
+</html>
