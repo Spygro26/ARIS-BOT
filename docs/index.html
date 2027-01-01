@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ARIS for Windows — Floating Voice Companion &amp; Desktop Assistant</title>
+  <meta
+    name="description"
+    content="ARIS is a lightweight, MIT-licensed Windows desktop assistant with a Dynamic Island-style floating capsule, local Whisper speech recognition, multi-provider AI, and explicit desktop actions."
+  />
+  <meta name="theme-color" content="#07080c" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="ARIS for Windows" />
+  <meta
+    property="og:description"
+    content="A compact floating island for Windows with local Whisper speech transcription, your choice of AI provider, and approval-gated desktop actions."
+  />
+  <meta property="og:image" content="https://spygro26.github.io/ARIS-BOT/assets/aris-orb.png" />
+  <meta property="og:url" content="https://spygro26.github.io/ARIS-BOT/" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" type="image/png" href="assets/aris-orb.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient" aria-hidden="true">
+    <div class="glow glow-top"></div>
+    <div class="glow glow-mid"></div>
+    <div class="grid-mask"></div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="ARIS home">
+        <img src="assets/aris-orb.png" alt="" class="brand-orb" width="28" height="28" />
+        <span>ARIS</span>
+        <span class="brand-tag">for Windows</span>
+      </a>
+
+      <nav class="nav" aria-label="Primary navigation">
+        <a href="#features">Features</a>
+        <a href="#architecture">How it works</a>
+        <a href="#build">Build</a>
+        <a href="#privacy">Privacy</a>
+      </nav>
+
+      <div class="header-actions">
+        <a
+          class="btn btn-ghost btn-sm"
+          href="https://github.com/Spygro26/ARIS-BOT"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true" class="icon">
+            <path
+              fill="currentColor"
+              d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"
+            />
+          </svg>
+          <span>GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span>Windows 10 &amp; 11 · Local Whisper STT · MIT License</span>
+          </div>
+
+          <h1>A quiet floating island for your Windows desktop.</h1>
+
+          <p class="hero-sub">
+            Summon ARIS with a global shortcut, speak locally through Whisper, get answers from
+            Gemini, Anthropic, OpenAI, or a local model, and delegate explicit desktop tasks with
+            built-in approval checks.
+          </p>
+
+          <div class="hero-ctas">
+            <a class="btn btn-primary" href="#build">Build &amp; run</a>
+            <a
+              class="btn btn-secondary"
+              href="https://github.com/Spygro26/ARIS-BOT"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              View source
+            </a>
+          </div>
+
+          <div class="shortcut-strip" aria-label="Default keyboard shortcuts">
+            <span class="shortcut-item">
+              <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Space</kbd>
+              <span>Wake island</span>
+            </span>
+            <span class="shortcut-divider" aria-hidden="true"></span>
+            <span class="shortcut-item">
+              <kbd>Esc</kbd>
+              <span>Stop active turn</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Interactive Floating Island Showcase -->
+        <div class="hero-stage" id="demo" aria-label="Interactive ARIS floating island preview">
+          <div class="stage-frame">
+            <div class="stage-menubar" aria-hidden="true">
+              <span class="dot red"></span>
+              <span class="dot yellow"></span>
+              <span class="dot green"></span>
+              <span class="stage-label">Interactive Island Preview</span>
+            </div>
+
+            <div class="stage-desktop">
+              <div class="island-anchor">
+                <div class="aris-island" id="arisIsland" data-state="listening">
+                  <div class="island-face">
+                    <img src="assets/aris-orb.png" alt="ARIS blue orb" />
+                  </div>
+
+                  <div class="island-bar">
+                    <div class="island-left-spacer"></div>
+                    <div class="island-right">
+                      <span class="island-live-badge" id="islandBadge">
+                        <span class="badge-dot" aria-hidden="true"></span>
+                        <span id="islandBarText">Listening…</span>
+                      </span>
+                      <span class="island-mic-dot" aria-hidden="true"></span>
+                    </div>
+                  </div>
+
+                  <div class="island-panel" id="islandPanel">
+                    <div class="island-state-head">
+                      <span class="island-state-title" id="islandTitle">Local Whisper · Ready</span>
+                      <span class="island-state-pill" id="islandPill">Esc to stop</span>
+                    </div>
+                    <p class="island-heard" id="islandHeard">"Open Visual Studio Code and maximize it."</p>
+                    <p class="island-reply" id="islandReply">
+                      Speech stays on-device while ARIS listens. Release or press Esc anytime.
+                    </p>
+                    <div class="island-meter" id="islandMeter">
+                      <div class="island-progress" id="islandProgress"><i></i></div>
+                    </div>
+                    <div class="island-actions" id="islandActions" hidden>
+                      <button type="button" class="island-btn ghost" data-demo-action="cancel">Cancel</button>
+                      <button type="button" class="island-btn primary" data-demo-action="allow">Allow <kbd>↵</kbd></button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stage-wallpaper" aria-hidden="true">
+                <div class="mock-win mock-win-a">
+                  <span></span><span></span><span></span>
+                </div>
+                <div class="mock-win mock-win-b">
+                  <div class="mock-line w60"></div>
+                  <div class="mock-line w85"></div>
+                  <div class="mock-line w45"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="stage-controls">
+              <div class="control-group" role="group" aria-label="Preview island state">
+                <button type="button" class="chip" data-state="idle" aria-pressed="false">Idle</button>
+                <button type="button" class="chip active" data-state="listening" aria-pressed="true">Listening</button>
+                <button type="button" class="chip" data-state="working" aria-pressed="false">Working</button>
+                <button type="button" class="chip" data-state="needs_attention" aria-pressed="false">Approval</button>
+                <button type="button" class="chip" data-state="done" aria-pressed="false">Done</button>
+              </div>
+              <div class="sample-row" aria-label="Try sample command">
+                <span class="sample-label">Try:</span>
+                <button type="button" class="sample-btn" data-sample="launch">Open VS Code</button>
+                <button type="button" class="sample-btn" data-sample="screen">Click Send</button>
+                <button type="button" class="sample-btn" data-sample="chat">Ask a question</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Features</span>
+          <h2>Stay hidden until you need it. Expand when you do.</h2>
+          <p>
+            Designed to sit lightly on top of Windows—no permanent window clutter, no always-on
+            screen recording, and full control over which model handles your requests.
+          </p>
+        </div>
+
+        <div class="bento">
+          <article class="card card-wide">
+            <div class="card-icon blue" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+            </div>
+            <h3>Warm local Whisper transcription</h3>
+            <p>
+              ARIS keeps a bundled <code>whisper-server.exe</code> worker warm in the background
+              using <code>ggml-tiny.en.bin</code> (and automatically prefers a locally installed
+              <code>ggml-base.en-q5_1.bin</code> when present). Teach it custom app names, people,
+              and terms through your local speech dictionary.
+            </p>
+            <div class="card-tags">
+              <span>On-device STT</span>
+              <span>Up to 100 custom words</span>
+              <span>Zero audio sent to cloud</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-icon amber" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 10h2M11 10h2M15 10h2M8 14h8"/></svg>
+            </div>
+            <h3>Instant global shortcut</h3>
+            <p>
+              The island starts hidden in the tray. Press your configured shortcut
+              (<code>Ctrl+Shift+Space</code> by default) to wake it and start listening; press
+              <code>Esc</code> to stop any active turn.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon cyan" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+            </div>
+            <h3>Bring your own model</h3>
+            <p>
+              Switch exclusively between <strong>Gemini</strong>, <strong>Anthropic</strong>,
+              <strong>OpenAI API</strong>, or a local OpenAI-compatible server like
+              <strong>Ollama</strong> or <strong>LM Studio</strong>. Configure fast and strong model
+              IDs right inside Settings.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon green" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20h8M12 18v2"/><path d="M10 10l2 2 4-4"/></svg>
+            </div>
+            <h3>Direct launches &amp; window control</h3>
+            <p>
+              Open known Windows apps and websites directly for clear launch requests, search the
+              web, minimize or restore windows, scroll, and send key shortcuts without unnecessary
+              model round-trips.
+            </p>
+          </article>
+
+          <article class="card card-wide">
+            <div class="card-icon yellow" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 3l9 16H3L12 3z"/><path d="M12 9v4M12 17h.01"/></svg>
+            </div>
+            <h3>Explicit desktop actions with approval gates</h3>
+            <p>
+              When you ask ARIS to interact with the screen, its native Windows helper captures a
+              temporary screenshot and reads visible UI Automation controls so it can move, click,
+              drag, type, scroll, or press keys. Consequential actions pause for your explicit
+              approval in the island with a 2-minute timeout before auto-canceling.
+            </p>
+            <div class="card-tags">
+              <span>UI Automation aware</span>
+              <span>2-min approval timer</span>
+              <span>Screenshot deleted after step</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-icon purple" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.4 1.1H21a2 2 0 1 1 0 4h-.09c-.63.08-1.14.5-1.4 1.1z"/></svg>
+            </div>
+            <h3>Clean local settings</h3>
+            <p>
+              Manage provider keys, model IDs, global shortcuts, speech vocabulary, Start with
+              Windows, and recent conversation history from the built-in Settings window.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture -->
+    <section class="section section-alt" id="architecture">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">How it works</span>
+          <h2>Three small layers working together locally.</h2>
+          <p>
+            ARIS separates the floating UI, speech and model orchestration, and native Windows
+            input so everything stays responsive, inspectable, and easy to build.
+          </p>
+        </div>
+
+        <div class="arch-flow">
+          <div class="arch-node">
+            <div class="arch-step">01 · Shell</div>
+            <h3>Electron Island &amp; Tray</h3>
+            <p>
+              Transparent always-on-top capsule, system tray icon, global shortcut registration,
+              startup preference, and dedicated Settings window.
+            </p>
+            <div class="arch-files">
+              <code>electron/main.mjs</code>
+              <code>electron/settings.html</code>
+              <code>index.html</code>
+            </div>
+          </div>
+
+          <div class="arch-arrow" aria-hidden="true">→</div>
+
+          <div class="arch-node">
+            <div class="arch-step">02 · Brain &amp; Voice</div>
+            <h3>Local Node Server</h3>
+            <p>
+              Serves the island UI over loopback (<code>127.0.0.1:4848</code>), keeps the local
+              Whisper worker warm, routes chat/planning to your chosen provider, and coordinates
+              approval prompts.
+            </p>
+            <div class="arch-files">
+              <code>server/aris-index.ts</code>
+              <code>server/aris-voice.ts</code>
+              <code>server/aris-llm.ts</code>
+            </div>
+          </div>
+
+          <div class="arch-arrow" aria-hidden="true">→</div>
+
+          <div class="arch-node">
+            <div class="arch-step">03 · Hands</div>
+            <h3>Native Windows Helper</h3>
+            <p>
+              Lightweight C# helper built with Windows' .NET Framework 4.x compiler. Captures a
+              temporary virtual-desktop JPEG, lists UI Automation controls, manages windows, and
+              sends mouse/keyboard input.
+            </p>
+            <div class="arch-files">
+              <code>native/ArisHands.cs</code>
+              <code>native/ArisHands.exe</code>
+              <code>server/aris-computer.ts</code>
+            </div>
+          </div>
+        </div>
+
+        <div class="providers-bar">
+          <span class="providers-label">Supported model endpoints</span>
+          <div class="providers-list">
+            <span class="provider-pill">Gemini API</span>
+            <span class="provider-pill">Anthropic API</span>
+            <span class="provider-pill">OpenAI API</span>
+            <span class="provider-pill">Ollama / LM Studio (local)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Build & Run -->
+    <section class="section" id="build">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Build &amp; run</span>
+          <h2>Run ARIS from source or package the Windows installer.</h2>
+          <p>
+            No prebuilt release artifact is required. Clone the repository on Windows and build in
+            minutes.
+          </p>
+        </div>
+
+        <div class="req-row" aria-label="Requirements">
+          <div class="req-item">
+            <strong>OS</strong>
+            <span>Windows 10 or Windows 11</span>
+          </div>
+          <div class="req-item">
+            <strong>Runtime</strong>
+            <span>Node.js LTS with npm</span>
+          </div>
+          <div class="req-item">
+            <strong>Native compiler</strong>
+            <span>.NET Framework 4.x (included on Windows)</span>
+          </div>
+        </div>
+
+        <div class="code-grid">
+          <div class="code-card">
+            <div class="code-head">
+              <span>1. Clone, build &amp; run locally</span>
+              <button type="button" class="copy-btn" data-copy="cmdRun">Copy</button>
+            </div>
+            <pre id="cmdRun"><code>git clone https://github.com/Spygro26/ARIS-BOT.git
+cd ARIS-BOT
+npm ci
+npm run native:windows
+npm run typecheck
+npm run build
+npm run dev</code></pre>
+          </div>
+
+          <div class="code-card">
+            <div class="code-head">
+              <span>2. Build the NSIS Windows installer</span>
+              <button type="button" class="copy-btn" data-copy="cmdPkg">Copy</button>
+            </div>
+            <pre id="cmdPkg"><code>npm run package:windows</code></pre>
+            <p class="code-note">
+              Writes the installer with the ARIS orb icon and desktop shortcut to
+              <code>release/</code>. User settings, API keys, history, dictionary, and logs live
+              beside the installed app in <code>ARIS-data/</code>.
+            </p>
+          </div>
+        </div>
+
+        <div class="setup-note">
+          <strong>First-run setup:</strong> Open the ARIS tray icon → <em>Settings…</em> to pick
+          your active provider, enter its API key (or local OpenAI-compatible URL), set fast/strong
+          model IDs, and optionally customize your global wake shortcut.
+        </div>
+      </div>
+    </section>
+
+    <!-- Privacy & Security -->
+    <section class="section section-alt" id="privacy">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Privacy &amp; security</span>
+          <h2>Local by default. Explicit when it touches the screen.</h2>
+          <p>
+            ARIS is built to keep sensitive data out of source control and out of unnecessary cloud
+            requests.
+          </p>
+        </div>
+
+        <div class="privacy-grid">
+          <article class="privacy-card">
+            <h3>No continuous screen capture</h3>
+            <p>
+              Screenshots are captured only for a desktop task step you explicitly ask ARIS to
+              perform, sent to your configured model provider for that step, and deleted from
+              temporary storage immediately afterward.
+            </p>
+          </article>
+          <article class="privacy-card">
+            <h3>On-device voice recognition</h3>
+            <p>
+              Microphone audio is transcribed locally via the bundled <code>whisper.cpp</code>
+              worker and your personal speech dictionary—never streamed to a third-party speech API.
+            </p>
+          </article>
+          <article class="privacy-card">
+            <h3>Local data &amp; keys</h3>
+            <p>
+              API keys, settings, conversation history, dictionary words, and logs are kept outside
+              the source tree in <code>ARIS-data/</code>. Keep <code>.env</code>, logs, and temp
+              screenshots out of version control.
+            </p>
+          </article>
+          <article class="privacy-card">
+            <h3>Responsible disclosure</h3>
+            <p>
+              Found a security issue? Never include API keys, screenshots, logs, or personal files
+              in bug reports. Read the repository's
+              <a href="https://github.com/Spygro26/ARIS-BOT/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md</a>
+              before reporting.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/aris-orb.png" alt="" width="24" height="24" class="brand-orb" />
+        <div>
+          <strong>ARIS for Windows</strong>
+          <p>MIT License · Whisper components retain their upstream notices under <code>native/</code>.</p>
+        </div>
+      </div>
+
+      <div class="footer-links">
+        <a href="https://github.com/Spygro26/ARIS-BOT" target="_blank" rel="noopener noreferrer">Repository</a>
+        <a href="https://github.com/Spygro26/ARIS-BOT/blob/main/WINDOWS-PORT.md" target="_blank" rel="noopener noreferrer">Windows behavior</a>
+        <a href="https://github.com/Spygro26/ARIS-BOT/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a>
+        <a href="https://github.com/Spygro26/ARIS-BOT/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
