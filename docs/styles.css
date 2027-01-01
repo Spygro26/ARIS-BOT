@@ -701,6 +701,10 @@ kbd {
 .island-btn {
   flex: 1;
   height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   border: 0;
   border-radius: 999px;
   font: 600 12.5px/1 var(--font-sans);
@@ -713,14 +717,15 @@ kbd {
 .island-btn.ghost { background: rgba(118, 118, 128, 0.32); }
 .island-btn.primary { background: var(--blue); }
 .island-btn kbd {
-  height: 16px;
-  min-width: 16px;
+  height: 17px;
+  min-width: 17px;
   padding: 0 4px;
   font-size: 10px;
+  line-height: 1;
   background: rgba(255, 255, 255, 0.2);
   border-color: transparent;
   box-shadow: none;
-  margin-left: 4px;
+  margin-left: 2px;
 }
 
 .stage-controls {
@@ -832,11 +837,12 @@ h2 {
 /* Bento grid */
 .bento {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 16px;
 }
 
 .card {
+  grid-column: span 2;
   border-radius: 20px;
   border: 1px solid var(--border);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0.02) 100%);
@@ -852,7 +858,11 @@ h2 {
 }
 
 .card-wide {
-  grid-column: span 2;
+  grid-column: span 4;
+}
+
+.card-half {
+  grid-column: span 3;
 }
 
 .card-icon {
@@ -1196,6 +1206,11 @@ h2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .card,
+  .card-half {
+    grid-column: span 1;
+  }
+
   .card-wide {
     grid-column: span 2;
   }
@@ -1234,7 +1249,9 @@ h2 {
     grid-template-columns: 1fr;
   }
 
-  .card-wide {
+  .card,
+  .card-wide,
+  .card-half {
     grid-column: span 1;
   }
 
