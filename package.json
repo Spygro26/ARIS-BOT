@@ -2,7 +2,6 @@
   "name": "aris-windows",
   "version": "0.1.0",
   "description": "ARIS Windows voice companion",
-  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "electron .",

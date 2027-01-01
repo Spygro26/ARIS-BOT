@@ -42,6 +42,6 @@ The installer is written to `release/`. Use ARIS Settings to select a provider, 
 - If a key is exposed, revoke it with the provider and create a replacement.
 - Read [SECURITY.md](SECURITY.md) before reporting a vulnerability.
 
-## License
+## Licensing
 
-ARIS is licensed under MIT. See [LICENSE](LICENSE). Whisper components retain their upstream license notices under `native/`.
+No license has been specified for ARIS. Third-party components retain their own license notices under `native/`.
